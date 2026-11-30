@@ -493,6 +493,11 @@ const ITEMS = [
 ];
 
 const BY_ID = Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+/* 한글 주소: 이름이 하나뿐인 항목은 #삼칠일 처럼 이름으로도 열린다 */
+const NAME_COUNT = {}; ITEMS.forEach(i=>{ NAME_COUNT[i.name]=(NAME_COUNT[i.name]||0)+1; });
+const NAME_ID = {}; ITEMS.forEach(i=>{ if(NAME_COUNT[i.name]===1) NAME_ID[i.name]=i.id; });
+const resolveHash = () => { let raw=location.hash.slice(1); try{ raw=decodeURIComponent(raw); }catch(e){} return BY_ID[raw] ? raw : (NAME_ID[raw] || raw); };
+const slug = id => (NAME_ID[BY_ID[id].name]===id ? BY_ID[id].name : id);
 const main = document.getElementById("main");
 const tabs = document.getElementById("tabs");
 const q = document.getElementById("q");
@@ -706,12 +711,12 @@ function closeDetail(){
   detail.classList.remove("open"); scrim.classList.remove("open");
   document.body.style.overflow = "";
   setTimeout(()=>{ detail.hidden = true; }, 220);
-  if(BY_ID[location.hash.slice(1)]) history.replaceState(null,"","#"+currentView);
+  if(BY_ID[resolveHash()]) history.replaceState(null,"","#"+currentView);
   if(lastFocus && lastFocus.focus) lastFocus.focus();
 }
 
 function route(){
-  const h = location.hash.slice(1);
+  const h = resolveHash();
   if(BY_ID[h]){ if(main.innerHTML==="") render(); openDetail(h); return; }
   const views = ["all","jimyeong","jayeon","geumgi","mal","bundle","chulcheon"];
   currentView = views.includes(h) ? h : "all";
@@ -730,11 +735,11 @@ q.addEventListener("input", ()=>{
 document.addEventListener("click", e=>{
   if(e.target.id==="d-close"){ closeDetail(); return; }
   const t = e.target.closest("[data-id]");
-  if(t && BY_ID[t.dataset.id]) location.hash = t.dataset.id;
+  if(t && BY_ID[t.dataset.id]) location.hash = slug(t.dataset.id);
 });
 document.addEventListener("keydown", e=>{
   if(e.key==="Escape" && !detail.hidden) closeDetail();
-  if((e.key==="Enter"||e.key===" ") && e.target.classList && e.target.classList.contains("row")){ e.preventDefault(); location.hash = e.target.dataset.id; }
+  if((e.key==="Enter"||e.key===" ") && e.target.classList && e.target.classList.contains("row")){ e.preventDefault(); location.hash = slug(e.target.dataset.id); }
 });
 scrim.addEventListener("click", closeDetail);
 window.addEventListener("hashchange", route);
